@@ -9,7 +9,7 @@ import pytest
 from data.data_loader import _tidy
 from src import config
 from src.backtest import STRATEGIES, THERMODYNAMIC
-from src.case_study import run_case_study
+from src.case_study import run_case_study, save_temperature_profile
 
 PAPER_METRICS = {name: {"sharpe": 0.5} for name in STRATEGIES}
 
@@ -94,3 +94,15 @@ def test_market_slice_backtest(market_slice: dict, tmp_path: Path) -> None:
     assert full.loc[THERMODYNAMIC, "mean_t_all"] > 0
     assert full.loc[THERMODYNAMIC, "mean_t_ret"] > 0
     assert (result["weights"][["BSV", "SPY"]] >= 0).all().all()
+
+
+def test_temperature_profile_by_period(tmp_path: Path) -> None:
+    dates = pd.date_range(config.FRED_START, config.BACKTEST_END)
+    epu = pd.Series(np.where(dates.year == 2020, 180.0, 60.0), index=dates)
+    fsi = pd.Series(np.where(dates.year == 2022, 1.5, -0.5), index=dates)
+    table = save_temperature_profile(
+        epu, fsi, {"mid 2020": ("2020-06-01", "2020-06-30")}, "case", tmp_path
+    ).set_index("period")
+    assert table.loc["mid 2020", "mean_t_all"] == 2.0
+    assert table.loc["mid 2020", "mean_t_ret"] == 0.0
+    assert 0 < table.loc["full sample", "share_t_ret_positive"] < 1

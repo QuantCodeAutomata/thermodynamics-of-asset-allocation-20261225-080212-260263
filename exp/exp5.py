@@ -7,14 +7,15 @@ from pathlib import Path
 
 import pandas as pd
 
-from data.data_loader import load_case_study_data
+from data.data_loader import load_case_study_data, load_macro_series
 from src import config
-from src.case_study import run_case_study
+from src.case_study import run_case_study, save_temperature_profile
 from src.reporting import RESULTS_DIR, save_table
 
 
 def run(output_dir: Path = RESULTS_DIR) -> dict[str, pd.DataFrame]:
     """Load the data, record its statistics and run the three frameworks."""
+    save_temperature_profile(*load_macro_series(), config.EXP5_PERIODS, "exp5", output_dir)
     data = load_case_study_data(config.GEOGRAPHY_TICKERS)
     save_table(data["asset_statistics"], "exp5_assets", output_dir)
     save_table(data["sources"], "exp5_data", output_dir)

@@ -65,6 +65,72 @@ free energy of -0.15. At the paper's weights `dF/dw` is -0.0019 (bond),
 Reading the penalty with portfolio-level skewness and kurtosis (Eq. 2.8)
 instead gives (0.793, 0.187, 0.020) at `T_ret = 1`, further from the paper.
 
+## Equity–Bond Wealth-Management Backtest: Thermodynamic Framework vs. Dynamic Markowitz vs. Markowitz with Heuristic Minimums (SPY/BSV, Jan 2018–Jan 2026)
+
+Sec. 4.2, Figure 7 and Table 3. **The backtest has not been run on market
+data:** the TLS certificate of the price-data service had expired, so no bars
+could be requested over a verified connection. `python -m exp.exp4` runs the
+whole experiment once the service is reachable; the pipeline is tested on
+synthetic inputs only.
+
+| Metric (Markowitz / + heuristics / Thermodynamic) | Paper | Replication | Verdict |
+|---|---|---|---|
+| Cumulative return | 23.67% / 26.87% / 34.98% | not computed | not reproduced |
+| Maximum drawdown | -19.16% / -19.78% / -17.41% | not computed | not reproduced |
+| Sharpe ratio | 0.39 / 0.44 / 0.56 | not computed | not reproduced |
+| Sortino ratio | 0.48 / 0.54 / 0.56 | not computed | not reproduced |
+| Calmar ratio | 0.15 / 0.18 / 0.26 | not computed | not reproduced |
+| Average bond/equity weight | 54.9/45.1, 54.6/45.4, 49/51 | not computed | not reproduced |
+
+The temperatures depend only on the FRED series and were computed
+(`exp4_temperatures.csv`, weekdays of January 2018 to January 2026). `T_all` is
+the positive z-score of the Economic Policy Uncertainty index, `T_ret` that of
+the Financial Stress Index.
+
+| Period | Mean T_all | Mean T_ret | Share of days with T_ret > 0 |
+|---|---|---|---|
+| Full sample | 2.34 | 0.11 | 16% |
+| December 2018 | 1.01 | 0.21 | 76% |
+| March 2020 | 6.83 | 2.29 | 86% |
+| Second half of 2020 | 4.62 | 0.08 | 31% |
+| 2022–2023 | 1.24 | 0.06 | 21% |
+| April 2025 | 11.17 | 0.16 | 45% |
+
+| Statement of Sec. 4.2 about the conditions | Verdict |
+|---|---|
+| Financial stress is high in December 2018, March 2020 and 2022–2023 | partially reproduced: mean `T_ret` is above the sample mean in the first two, below it in 2022–2023 |
+| Policy uncertainty is high and financial stress low in April 2025 and the second half of 2020 | reproduced: mean `T_all` is well above the sample mean and mean `T_ret` below 0.2 |
+
+The allocations that the paper reports for these periods were not tested.
+
+## Geographical Allocation Backtest: U.S., Developed ex-U.S., and Emerging Markets (SPY/HEFA/HEEM, Jan 2018–Jan 2026)
+
+Sec. 4.3, Figure 8 and Table 4. **The backtest has not been run on market
+data,** for the same reason as the equity–bond backtest. `python -m exp.exp5`
+runs it.
+
+| Metric (Markowitz / + heuristics / Thermodynamic) | Paper | Replication | Verdict |
+|---|---|---|---|
+| Cumulative return | 73.3% / 79.1% / 99.73% | not computed | not reproduced |
+| Maximum drawdown | -47.5% / -48.4% / -50.1% | not computed | not reproduced |
+| Sharpe ratio | 0.55 / 0.58 / 0.70 | not computed | not reproduced |
+| Sortino ratio | 0.64 / 0.68 / 0.82 | not computed | not reproduced |
+| Calmar ratio | 0.20 / 0.21 / 0.26 | not computed | not reproduced |
+| Average HEFA/SPY/HEEM weight | 35.3/64.7/0.0, 30.4/59.6/10.0, 45.5/42.8/11.7 | not computed | not reproduced |
+
+Temperatures (`exp5_temperatures.csv`):
+
+| Period | Mean T_all | Mean T_ret | Share of days with T_ret > 0 |
+|---|---|---|---|
+| Full sample | 2.34 | 0.11 | 16% |
+| 2022 | 1.17 | 0.10 | 37% |
+| 2025 | 7.21 | 0.01 | 4% |
+
+| Statement of Sec. 4.3 about the conditions | Verdict |
+|---|---|
+| 2022 is a period of financial stress | partially reproduced: stress is positive more often than in the full sample, but its mean is slightly lower |
+| 2025 combines high policy uncertainty with low financial stress | reproduced |
+
 ## Deviations from the paper
 
 - **Entropy sign.** Eq. 3.9 writes `-T S_all` with `S_all = sum w ln w`, which
@@ -82,8 +148,34 @@ instead gives (0.793, 0.187, 0.020) at `T_ret = 1`, further from the paper.
 - **Convexity.** For the bond example `sqrt(w' Sigma w)` is a norm, so the
   objective of Eq. 3.6 is convex and has a single minimum.
 
+The following concern the two backtests, which are implemented but not run:
+
+- **Risk term.** The backtests use the variance `w' Sigma w` of annualised
+  moments, following Sec. 2.5 ("We choose mean-variance") and the statement of
+  Sec. 4.2 that a 60-40 portfolio is obtained at about `B = 2.5`. The
+  standard-deviation form of Eq. 3.20 is produced as a sensitivity case.
+- **Data source.** The paper uses Polygon.io; the code loads bars from the
+  QuantX Dataloader (built on Massive data).
+- **Price convention.** Closes are split-adjusted but not dividend-adjusted,
+  because the returns of Table 2 (0.27% a year for BSV) are consistent with price
+  returns. This has not been checked on data; dividend-adjusted prices are a
+  sensitivity case.
+- **Rebalancing and timing.** The paper does not specify the rebalancing
+  frequency. Weights are chosen daily from data up to the close and earn the
+  next day's return. No transaction costs are charged; the paper specifies none.
+- **Publication lags.** An EPU observation is used one day after its date and a
+  weekly FSI observation six days after. The FRED values are the current
+  vintage, not the values as first published.
+- **Metric definitions.** Returns are summed without compounding; drawdown is
+  taken on that sum; Sharpe and Sortino ratios are annualised with a zero
+  risk-free rate; Calmar is the annualised mean return over the maximum
+  drawdown. The paper does not give these definitions.
+
 ## Not reproduced
 
-- The equity-bond and geographical backtests (Figures 7 and 8, Tables 3 and 4)
-  have no results yet: the market-data service could not be reached.
+- The equity-bond and geographical backtests (Figures 7 and 8, Tables 3 and 4),
+  their average weights and their regime-dependent allocations: the TLS
+  certificate of the price-data service had expired. They require the service to
+  present a valid certificate and the two API keys.
+- The per-asset statistics of Table 2, for the same reason.
 - A zero VC weight at `T_ret = 1` (Figure 5).

@@ -64,7 +64,7 @@ BACKTEST_END = "2026-01-31"
 EQUITY_BOND_TICKERS = ("BSV", "SPY")
 # Geographical tickers (Sec. 4.1).
 GEOGRAPHY_TICKERS = ("HEFA", "SPY", "HEEM")
-# Whether bars are dividend-adjusted (boolean; the paper's Table 2 statistics are price returns).
+# Whether bars are dividend-adjusted (boolean; the returns of the paper's Table 2 are consistent with price returns).
 ADJUST_DIVIDENDS = False
 # Dimensionless risk aversion B of the backtests (Sec. 4.1).
 BACKTEST_B = 2.5

@@ -57,9 +57,12 @@ def _request(method: str, route: str, body: dict | None = None) -> dict:
         #
         # Get your DATALOADER_API_KEY at https://quantx.limex.pro/ and your
         # MASSIVE_API_KEY at https://massive.com/.
-        response = requests.request(
-            method, API_ROOT + route, json=body, headers=headers, timeout=900
-        )
+        try:
+            response = requests.request(
+                method, API_ROOT + route, json=body, headers=headers, timeout=900
+            )
+        except requests.RequestException as error:
+            raise DataError(f"{route}: {type(error).__name__}: {error}") from error
         if response.status_code not in RETRY_STATUSES or attempt == 2:
             break
         time.sleep(float(response.headers.get("Retry-After") or 5 * 2**attempt))
@@ -207,6 +210,13 @@ def load_fred(series_id: str, start_date: str, end_date: str, *, use_cache: bool
     return values.astype(float).dropna()
 
 
+def load_macro_series() -> tuple[pd.Series, pd.Series]:
+    """The EPU and FSI series that drive the temperatures."""
+    epu = load_fred(config.EPU_SERIES, config.FRED_START, config.BACKTEST_END)
+    fsi = load_fred(config.FSI_SERIES, config.FRED_START, config.BACKTEST_END)
+    return epu, fsi
+
+
 def load_case_study_data(tickers: tuple[str, ...]) -> dict:
     """Closes under both price conventions, macro series, statistics and provenance.
 
@@ -237,11 +247,12 @@ def load_case_study_data(tickers: tuple[str, ...]) -> dict:
                     "warnings": "; ".join(map(str, meta["warnings"].get(ticker, []))),
                 }
             )
+    epu, fsi = load_macro_series()
     return {
         "close": closes[config.ADJUST_DIVIDENDS],
         "close_other_convention": closes[not config.ADJUST_DIVIDENDS],
-        "epu": load_fred(config.EPU_SERIES, config.FRED_START, config.BACKTEST_END),
-        "fsi": load_fred(config.FSI_SERIES, config.FRED_START, config.BACKTEST_END),
+        "epu": epu,
+        "fsi": fsi,
         "asset_statistics": pd.DataFrame(statistics),
         "sources": pd.DataFrame(sources),
     }

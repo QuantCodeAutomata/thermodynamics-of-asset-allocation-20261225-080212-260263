@@ -20,7 +20,21 @@ from src.reporting import (
     save_figure,
     save_table,
 )
-from src.temperatures import build_temperatures
+from src.temperatures import build_temperatures, temperature_periods
+
+
+def save_temperature_profile(
+    epu: pd.Series,
+    fsi: pd.Series,
+    regimes: Mapping[str, tuple[str, str]],
+    name: str,
+    output_dir: Path = RESULTS_DIR,
+) -> pd.DataFrame:
+    """Save ``{name}_temperatures``: temperatures on weekdays of the sample, by period."""
+    weekdays = pd.bdate_range(config.BACKTEST_START, config.BACKTEST_END)
+    table = temperature_periods(build_temperatures(epu, fsi, weekdays), regimes)
+    save_table(table, f"{name}_temperatures", output_dir)
+    return table
 
 
 def average_weights(weights: Mapping[str, pd.DataFrame]) -> pd.DataFrame:

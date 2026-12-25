@@ -1,5 +1,7 @@
 """Point-in-time temperatures from the EPU and FSI series (Sec. 4.1)."""
 
+from collections.abc import Mapping
+
 import numpy as np
 import pandas as pd
 
@@ -46,3 +48,32 @@ def build_temperatures(epu: pd.Series, fsi: pd.Series, dates: pd.DatetimeIndex) 
         },
         index=dates,
     )
+
+
+def temperature_periods(
+    temperatures: pd.DataFrame, periods: Mapping[str, tuple[str, str]]
+) -> pd.DataFrame:
+    """Mean temperatures and the share of days each is positive, per named period.
+
+    Args:
+        temperatures: Output of :func:`build_temperatures`.
+        periods: ``{label: (first date, last date)}``; the full sample is added.
+
+    Returns:
+        One row per period.
+    """
+    rows = []
+    for label, (start, end) in {"full sample": (None, None), **periods}.items():
+        inside = temperatures.loc[start:end]
+        if inside.empty:
+            raise ValueError(f"no temperatures in period {label}")
+        rows.append(
+            {
+                "period": label,
+                "mean_t_all": inside["t_all"].mean(),
+                "mean_t_ret": inside["t_ret"].mean(),
+                "share_t_all_positive": (inside["t_all"] > 0).mean(),
+                "share_t_ret_positive": (inside["t_ret"] > 0).mean(),
+            }
+        )
+    return pd.DataFrame(rows)
