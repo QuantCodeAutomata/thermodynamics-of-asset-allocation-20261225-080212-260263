@@ -70,8 +70,10 @@ instead gives (0.793, 0.187, 0.020) at `T_ret = 1`, further from the paper.
 Sec. 4.2, Figure 7 and Table 3. **The backtest has not been run on market
 data:** the TLS certificate of the price-data service had expired, so no bars
 could be requested over a verified connection. `python -m exp.exp4` runs the
-whole experiment once the service is reachable; the pipeline is tested on
-synthetic inputs only.
+whole experiment once the service is reachable. The backtest is tested on
+synthetic inputs only, and the price-loading code has not been run against the
+live service, so its first run may expose defects. The market-data test fails
+for the same reason.
 
 | Metric (Markowitz / + heuristics / Thermodynamic) | Paper | Replication | Verdict |
 |---|---|---|---|
@@ -99,7 +101,7 @@ the Financial Stress Index.
 | Statement of Sec. 4.2 about the conditions | Verdict |
 |---|---|
 | Financial stress is high in December 2018, March 2020 and 2022–2023 | partially reproduced: mean `T_ret` is above the sample mean in the first two, below it in 2022–2023 |
-| Policy uncertainty is high and financial stress low in April 2025 and the second half of 2020 | reproduced: mean `T_all` is well above the sample mean and mean `T_ret` below 0.2 |
+| Policy uncertainty is high and financial stress low in April 2025 and the second half of 2020 | partially reproduced: mean `T_all` is well above the sample mean in both; mean `T_ret` is below the sample mean in the second half of 2020 but above it in April 2025 (0.16, far below March 2020's 2.29) |
 
 The allocations that the paper reports for these periods were not tested.
 

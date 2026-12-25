@@ -21,8 +21,10 @@ Findings and deviations are in [`results/RESULTS.md`](results/RESULTS.md).
 **Status:** experiments 1-3 are complete. The backtests of experiments 4 and 5
 are implemented and tested on synthetic inputs, but have not been run on market
 data, because the TLS certificate of the price-data service had expired. Only
-their temperature tables are in `results/`. Until the service is reachable,
-`exp.exp4`, `exp.exp5` and therefore `reproduce.sh` exit with an error.
+their temperature tables are in `results/`, and the price-loading code has not
+been run against the live service. Until the service is reachable, the
+market-data test, `exp.exp4`, `exp.exp5` and therefore `reproduce.sh` fail;
+`reproduce.sh` runs everything else first.
 
 ## Setup
 
