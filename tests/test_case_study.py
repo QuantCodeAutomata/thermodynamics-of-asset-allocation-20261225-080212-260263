@@ -67,6 +67,23 @@ def test_tidy_reads_wide_multi_ticker_rows() -> None:
     assert bars["date"].iloc[0] == pd.Timestamp("2024-01-02")
 
 
+def test_sensitivity_table_has_one_row_per_variant_and_portfolio(tmp_path: Path) -> None:
+    close, epu, fsi = _synthetic_inputs()
+    result = run_case_study(
+        close, epu, fsi, name="case", title="case", paper_metrics=PAPER_METRICS,
+        paper_weights={name: (0.5, 0.5) for name in STRATEGIES}, regimes={},
+        alternatives={"variance": (close, "variance"), "std": (close, "std")},
+        output_dir=tmp_path, n_starts=2,
+    )
+    table = result["sensitivity"].set_index(["variant", "portfolio"])
+    assert len(table) == 2 * len(STRATEGIES)
+    # the identical setting reproduces the main metrics
+    main = result["metrics"].set_index("portfolio")
+    np.testing.assert_allclose(table.loc["variance", "sharpe"], main["sharpe"], atol=1e-8)
+    np.testing.assert_allclose(table[["weight_B", "weight_E"]].sum(axis=1), 1.0)
+    assert (tmp_path / "case_sensitivity.csv").exists()
+
+
 @pytest.mark.market_data
 def test_market_slice_backtest(market_slice: dict, tmp_path: Path) -> None:
     close = market_slice["close"][list(config.EQUITY_BOND_TICKERS)]

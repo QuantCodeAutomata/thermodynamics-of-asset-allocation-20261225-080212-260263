@@ -25,6 +25,12 @@ def run(output_dir: Path = RESULTS_DIR) -> dict[str, pd.DataFrame]:
         paper_metrics=config.PAPER_EXP4_METRICS,
         paper_weights=config.PAPER_EXP4_AVG_WEIGHTS,
         regimes=config.EXP4_PERIODS,
+        alternatives={
+            "standard-deviation risk term": (data["close"], config.SENSITIVITY_RISK_FORM),
+            "dividend-adjusted prices": (
+                data["close_other_convention"], config.BACKTEST_RISK_FORM
+            ),
+        },
         output_dir=output_dir,
     )
 

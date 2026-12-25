@@ -208,7 +208,7 @@ def load_fred(series_id: str, start_date: str, end_date: str, *, use_cache: bool
 
 
 def load_case_study_data(tickers: tuple[str, ...]) -> dict:
-    """Closes, macro series, per-asset statistics and data provenance of one case study.
+    """Closes under both price conventions, macro series, statistics and provenance.
 
     The statistics compare both price conventions with the paper's Table 2; the
     backtest uses the convention of ``config.ADJUST_DIVIDENDS``.
@@ -239,6 +239,7 @@ def load_case_study_data(tickers: tuple[str, ...]) -> dict:
             )
     return {
         "close": closes[config.ADJUST_DIVIDENDS],
+        "close_other_convention": closes[not config.ADJUST_DIVIDENDS],
         "epu": load_fred(config.EPU_SERIES, config.FRED_START, config.BACKTEST_END),
         "fsi": load_fred(config.FSI_SERIES, config.FRED_START, config.BACKTEST_END),
         "asset_statistics": pd.DataFrame(statistics),

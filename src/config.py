@@ -70,6 +70,8 @@ ADJUST_DIVIDENDS = False
 BACKTEST_B = 2.5
 # Risk term of the backtest free energy: "variance" (Sec. 2.5) or "std" (Eq. 3.20).
 BACKTEST_RISK_FORM = "variance"
+# Risk term of the backtest sensitivity table (Eq. 3.20).
+SENSITIVITY_RISK_FORM = "std"
 # Observations before the first allocation of the expanding window (trading days; Sec. 4.1).
 MIN_WINDOW = 60
 # Annualisation factor of daily means and covariances (trading days per year).

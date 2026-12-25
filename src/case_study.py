@@ -69,6 +69,41 @@ def regime_table(
     return pd.DataFrame(rows)
 
 
+def sensitivity_table(
+    variants: Mapping[str, tuple[pd.DataFrame, str]],
+    temperatures: pd.DataFrame,
+    *,
+    min_window: int,
+    n_starts: int,
+) -> pd.DataFrame:
+    """Metrics and average weights under alternative price tables and risk terms.
+
+    Args:
+        variants: ``{label: (close table, risk_form)}``, all on the same dates.
+        temperatures: Temperatures on the dates of the daily returns.
+        min_window: Return observations before the first decision.
+        n_starts: Random starts per optimisation.
+
+    Returns:
+        One row per (variant, portfolio).
+    """
+    rows = []
+    for label, (close, risk_form) in variants.items():
+        returns = daily_returns(close)
+        weights = run_backtest(
+            returns, temperatures, risk_form=risk_form, min_window=min_window, n_starts=n_starts
+        )
+        metrics, _ = performance_table(weights, returns)
+        averages = average_weights({name: table.iloc[:-1] for name, table in weights.items()})
+        merged = metrics.merge(
+            averages.rename(columns={ticker: f"weight_{ticker}" for ticker in close.columns}),
+            on="portfolio",
+        )
+        rows.append(merged.assign(variant=label))
+    table = pd.concat(rows, ignore_index=True)
+    return table[["variant", *[c for c in table.columns if c != "variant"]]]
+
+
 def compare_with_paper(
     table: pd.DataFrame, paper: Mapping[str, Mapping[str, float]], key: str = "portfolio"
 ) -> pd.DataFrame:
@@ -90,6 +125,7 @@ def run_case_study(
     paper_metrics: Mapping[str, Mapping[str, float]],
     paper_weights: Mapping[str, tuple[float, ...]],
     regimes: Mapping[str, tuple[str, str]],
+    alternatives: Mapping[str, tuple[pd.DataFrame, str]] | None = None,
     output_dir: Path = RESULTS_DIR,
     min_window: int = config.MIN_WINDOW,
     n_starts: int = config.BACKTEST_N_STARTS,
@@ -105,12 +141,14 @@ def run_case_study(
         paper_metrics: Reported metrics per portfolio.
         paper_weights: Reported average weights per portfolio.
         regimes: Named periods discussed by the paper.
+        alternatives: Settings of the sensitivity table, see :func:`sensitivity_table`.
         output_dir: Directory of the outputs.
         min_window: Return observations before the first decision.
         n_starts: Random starts per optimisation.
 
     Returns:
-        ``{"metrics", "weights", "regimes"}`` tables.
+        ``{"metrics", "weights", "regimes"}`` tables, and ``"sensitivity"`` when
+        ``alternatives`` is given.
     """
     returns = daily_returns(close)
     temperatures = build_temperatures(epu, fsi, returns.index)
@@ -151,4 +189,10 @@ def run_case_study(
     )
     assert np.allclose(averages[list(close.columns)].sum(axis=1), 1.0), "weights must sum to 1"
     assert list(metrics["portfolio"]) == list(STRATEGIES) and THERMODYNAMIC in weights
-    return {"metrics": metrics, "weights": averages, "regimes": by_period}
+    result = {"metrics": metrics, "weights": averages, "regimes": by_period}
+    if alternatives:
+        result["sensitivity"] = sensitivity_table(
+            alternatives, temperatures, min_window=min_window, n_starts=n_starts
+        )
+        save_table(result["sensitivity"], f"{name}_sensitivity", output_dir)
+    return result
