@@ -1,0 +1,3 @@
+case,w_1,w_2,w_3,paper_w_1,paper_w_2,paper_w_3,free_energy,free_energy_at_paper_weights
+A: separable (Eq. 3.1),0.000000,0.000000,1.000000,0.000000,0.000000,1.000000,-0.015000,-0.015000
+B: portfolio volatility (Eq. 3.6),0.160793,0.173829,0.665378,0.172000,0.162000,0.667000,-0.016992,-0.016985
