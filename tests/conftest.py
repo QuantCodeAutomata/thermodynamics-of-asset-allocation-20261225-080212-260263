@@ -9,6 +9,7 @@ import pytest
 from dotenv import load_dotenv
 
 from data.data_loader import load_close_table, load_fred
+from src import config as settings
 
 # A reduced slice of the backtest universe: two years, four ETFs.
 SLICE_TICKERS = ["BSV", "SPY", "HEFA", "HEEM"]
@@ -29,7 +30,9 @@ def market_slice(request: pytest.FixtureRequest) -> dict:
     if path.exists():
         close = pd.read_csv(path, index_col="date", parse_dates=["date"])
     else:
-        close, _ = load_close_table(SLICE_TICKERS, SLICE_START, SLICE_END, adjust_dividends=False)
+        close, _ = load_close_table(
+            SLICE_TICKERS, SLICE_START, SLICE_END, adjust_dividends=settings.ADJUST_DIVIDENDS
+        )
         path.write_text(close.to_csv())
     return {
         "close": close,

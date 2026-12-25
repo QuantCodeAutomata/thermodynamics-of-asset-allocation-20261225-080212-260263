@@ -15,6 +15,9 @@ import pandas as pd
 import requests
 from dotenv import load_dotenv
 
+from src import config
+from src.metrics import asset_summary
+
 API_ROOT = "https://quantx-api.limex.pro/apis/dataloader"
 FRED_CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 FIELDS = ("open", "high", "low", "close", "volume")
@@ -202,3 +205,42 @@ def load_fred(series_id: str, start_date: str, end_date: str, *, use_cache: bool
     path.write_text(text)
     values = table.set_index(pd.to_datetime(table["observation_date"]))[series_id]
     return values.astype(float).dropna()
+
+
+def load_case_study_data(tickers: tuple[str, ...]) -> dict:
+    """Closes, macro series, per-asset statistics and data provenance of one case study.
+
+    The statistics compare both price conventions with the paper's Table 2; the
+    backtest uses the convention of ``config.ADJUST_DIVIDENDS``.
+    """
+    closes, statistics, sources = {}, [], []
+    for adjusted in (False, True):
+        close, meta = load_close_table(
+            list(tickers), config.BACKTEST_START, config.BACKTEST_END, adjust_dividends=adjusted
+        )
+        closes[adjusted] = close
+        returns = close.pct_change().iloc[1:]
+        for ticker in tickers:
+            row = {"ticker": ticker, "dividend_adjusted": adjusted}
+            row.update(asset_summary(returns[ticker], config.PERIODS_PER_YEAR))
+            row.update({f"paper_{k}": v for k, v in config.PAPER_TABLE2[ticker].items()})
+            statistics.append(row)
+            sources.append(
+                {
+                    "ticker": ticker,
+                    "dividend_adjusted": adjusted,
+                    "data_source": meta["data_source"][ticker],
+                    "first_date": str(close.index[0].date()),
+                    "last_date": str(close.index[-1].date()),
+                    "rows": len(close),
+                    "dropped_dates": meta["dropped_dates"],
+                    "warnings": "; ".join(map(str, meta["warnings"].get(ticker, []))),
+                }
+            )
+    return {
+        "close": closes[config.ADJUST_DIVIDENDS],
+        "epu": load_fred(config.EPU_SERIES, config.FRED_START, config.BACKTEST_END),
+        "fsi": load_fred(config.FSI_SERIES, config.FRED_START, config.BACKTEST_END),
+        "asset_statistics": pd.DataFrame(statistics),
+        "sources": pd.DataFrame(sources),
+    }

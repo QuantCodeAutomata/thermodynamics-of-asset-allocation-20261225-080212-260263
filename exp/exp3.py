@@ -10,6 +10,7 @@ import pandas as pd
 
 from src import config
 from src.entropy import return_entropy
+from src.free_energy import free_energy_and_gradient
 from src.moments import Moments, moments_from_marginals
 from src.optimizer import solve_allocation
 from src.reporting import RESULTS_DIR, plot_weight_bars, save_figure, save_table
@@ -24,6 +25,27 @@ def asset_moments() -> Moments:
     return moments_from_marginals(
         config.ASSET_MU, config.ASSET_SIGMA, config.ASSET_NU3, config.ASSET_NU4
     )
+
+
+def stationarity_at_paper_weights(moments: Moments) -> pd.DataFrame:
+    """Marginal free energy dF/dw_i of each asset at the reported weights.
+
+    A minimum on the simplex has the same dF/dw on every held asset and no
+    smaller value on an asset with zero weight.
+
+    Returns:
+        One row per (T_all, T_ret) setting.
+    """
+    rows = []
+    for t_all, t_ret in config.ASSET_TEMPERATURES:
+        paper = np.array(config.PAPER_EXP3_WEIGHTS[(t_all, t_ret)])
+        _, gradient = free_energy_and_gradient(
+            paper / paper.sum(), moments, config.SIM_B, t_all=t_all, t_ret=t_ret
+        )
+        row = {"t_all": t_all, "t_ret": t_ret}
+        row.update({f"dF_dw_{a}": g for a, g in zip(ASSETS, gradient)})
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
 def run(output_dir: Path = RESULTS_DIR) -> pd.DataFrame:
@@ -51,6 +73,7 @@ def run(output_dir: Path = RESULTS_DIR) -> pd.DataFrame:
             rows.append(row)
     table = pd.DataFrame(rows)
     save_table(table, "exp3_weights", output_dir)
+    save_table(stationarity_at_paper_weights(moments), "exp3_stationarity", output_dir)
 
     main = table[table["reading"] == next(iter(SHAPE_READINGS))]
     labels, values = [], []

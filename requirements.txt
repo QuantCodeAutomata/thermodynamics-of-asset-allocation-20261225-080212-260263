@@ -1,0 +1,8 @@
+numpy==1.26.4
+pandas==2.2.2
+scipy==1.14.1
+matplotlib>=3.8
+quantstats>=0.0.62
+requests>=2.31
+python-dotenv>=1.0
+pytest>=8.0

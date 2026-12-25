@@ -79,6 +79,9 @@ HEURISTIC_MIN_WEIGHT = 0.10
 # Random starting points per daily optimisation, besides vertices, centre and previous
 # weights (count; not specified in the paper).
 BACKTEST_N_STARTS = 6
+# First date of the macro series, early enough to have a published value on the first
+# trading day (ISO date; not specified in the paper).
+FRED_START = "2017-11-01"
 # FRED series of the allocation temperature: daily US Economic Policy Uncertainty (ref. [3]).
 EPU_SERIES = "USEPUINDXD"
 # FRED series of the return temperature: St. Louis Fed Financial Stress Index (ref. [4]).
@@ -135,4 +138,18 @@ PAPER_TABLE2 = {
              "max_drawdown": -0.3239},
     "HEEM": {"annualised_return": 0.0628, "volatility": 0.1855, "sharpe": 0.42,
              "max_drawdown": -0.3353},
+}
+
+# Periods discussed for the equity-bond portfolio (ISO date ranges; Sec. 4.2).
+EXP4_PERIODS = {
+    "December 2018": ("2018-12-01", "2018-12-31"),
+    "March 2020": ("2020-03-01", "2020-03-31"),
+    "second half of 2020": ("2020-07-01", "2020-12-31"),
+    "2022-2023": ("2022-01-01", "2023-12-31"),
+    "April 2025": ("2025-04-01", "2025-04-30"),
+}
+# Periods discussed for the geographical portfolio (ISO date ranges; Sec. 4.3).
+EXP5_PERIODS = {
+    "2022": ("2022-01-01", "2022-12-31"),
+    "2025": ("2025-01-01", "2025-12-31"),
 }
